@@ -127,7 +127,7 @@ public sealed class ConfigurationService
             {
                 SlidingWindowSeconds = 5.0,
                 DailyUniqueEnabled = false,
-                MinRssiDbm = -75.0f
+                MinRssiDbm = -100.0f
             },
             Dispatch = new DispatchConfig
             {

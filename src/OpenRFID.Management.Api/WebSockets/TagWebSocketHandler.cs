@@ -11,7 +11,11 @@ public sealed class TagWebSocketHandler
 {
     private readonly MiddlewareOrchestrator _orchestrator;
     private readonly ConcurrentDictionary<Guid, WebSocket> _sockets = new();
-    private readonly JsonSerializerOptions _jsonOptions = new() { PropertyNameCaseInsensitive = true };
+    private readonly JsonSerializerOptions _jsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true
+    };
 
     public TagWebSocketHandler(MiddlewareOrchestrator orchestrator)
     {

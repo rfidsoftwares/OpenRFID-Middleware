@@ -16,6 +16,27 @@
     <ProjectReference Include="..\OpenRFID.Core.Engine\OpenRFID.Core.Engine.csproj" />
     <ProjectReference Include="..\OpenRFID.Core.Pipeline\OpenRFID.Core.Pipeline.csproj" />
     <ProjectReference Include="..\OpenRFID.Core.Storage\OpenRFID.Core.Storage.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.Identium\OpenRFID.Plugins.Identium.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.Sockets\OpenRFID.Plugins.Sockets.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.Serial\OpenRFID.Plugins.Serial.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.LLRP\OpenRFID.Plugins.LLRP.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.Zebra\OpenRFID.Plugins.Zebra.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.Impinj\OpenRFID.Plugins.Impinj.csproj" />
+    <ProjectReference Include="..\plugins\OpenRFID.Plugins.MQTT\OpenRFID.Plugins.MQTT.csproj" />
+    <ProjectReference Include="..\OpenRFID.Simulator\OpenRFID.Simulator.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="ReaderAPI">
+      <HintPath>..\plugins\OpenRFID.Plugins.Identium\lib\ReaderAPI.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\plugins\OpenRFID.Plugins.Identium\lib\*.dll">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 
 </Project>

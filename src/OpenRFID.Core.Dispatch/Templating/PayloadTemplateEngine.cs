@@ -43,6 +43,22 @@ public sealed class PayloadTemplateEngine
 {% for tag in tags %}{{ tag.EPC }},{{ tag.TID }},{{ tag.AntennaPort }},{{ tag.RSSI }},{{ tag.FirstSeenTime }}
 {% endfor %}";
 
+    public const string GarmentGateScanTemplate = @"{
+  ""readerId"": ""{{ config.ReaderId }}"",
+  ""warehouseId"": ""{{ config.CloudWarehouseId }}"",
+  ""timestamp"": {{ current_timestamp_ms }},
+  ""tags"": [
+    {% for tag in tags %}
+    {
+      ""epc"": ""{{ tag.EPC }}"",
+      ""rssi"": {{ tag.RSSI }},
+      ""antenna"": {{ tag.AntennaPort }},
+      ""timestamp"": {{ current_timestamp_ms }}
+    }{% unless forloop.last %},{% endunless %}
+    {% endfor %}
+  ]
+}";
+
     /// <summary>
     /// Renders a batch of tags using the specified Liquid template string and metadata context.
     /// </summary>
@@ -69,6 +85,7 @@ public sealed class PayloadTemplateEngine
         context.SetValue("config", config);
         context.SetValue("tags", tags);
         context.SetValue("current_utc_iso", DateTimeOffset.UtcNow.ToString("o"));
+        context.SetValue("current_timestamp_ms", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         context.SetValue("transaction_id", transactionId ?? Guid.NewGuid().ToString("D"));
 
         return template.Render(context);

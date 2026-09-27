@@ -103,6 +103,10 @@ public sealed class ReaderHealthWatchdog : IAsyncDisposable
                         if (_connection.State == ConnectionState.Connected)
                         {
                             retryCount = 0;
+                            if (_connection is IReaderHardwareOperations ops && !ops.IsScanning)
+                            {
+                                try { await ops.StartInventoryAsync(ct); } catch { }
+                            }
                         }
                     }
                     catch (Exception ex)

@@ -10,6 +10,8 @@ public sealed record TagReadEvent
     public string? UserMemory { get; init; }
     public int AntennaPort { get; init; } = 1;
     public float RSSI { get; init; }
+    public float? EstimatedDistanceM { get; init; }
+    public string? DistanceZone { get; init; }
     public int ReadCount { get; init; } = 1;
     public DateTimeOffset FirstSeenTime { get; init; } = DateTimeOffset.UtcNow;
     public DateTimeOffset LastSeenTime { get; init; } = DateTimeOffset.UtcNow;

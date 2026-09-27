@@ -61,8 +61,8 @@ public sealed class ConveyorBeltProfile : ISimulatorProfile
             string epc = $"E28055550000{boxId:D8}";
             for (int i = 0; i < _itemDwellCount; i++)
             {
-                if (ct.IsCancellationRequested) yield break;
-                yield return TagGenerator.GenerateTag(epc: epc, readerId: _readerId, antennaPort: 1, rssi: -45.0f + (i * 2.0f));
+                float dynamicRssi = (-45.0f + (i * 2.0f)) + (float)(Random.Shared.NextDouble() * 5.0 - 2.5);
+                yield return TagGenerator.GenerateTag(epc: epc, readerId: _readerId, antennaPort: 1, rssi: dynamicRssi);
                 await Task.Delay(100, ct);
             }
 

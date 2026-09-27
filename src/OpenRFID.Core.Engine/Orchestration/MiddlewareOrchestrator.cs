@@ -3,9 +3,11 @@ using OpenRFID.Core.Abstractions;
 using OpenRFID.Core.Dispatch.Http;
 using OpenRFID.Core.Dispatch.Templating;
 using OpenRFID.Core.Dispatch.Triggers;
+using OpenRFID.Core.Engine.Cloud;
 using OpenRFID.Core.Engine.Configuration;
 using OpenRFID.Core.Engine.Watchdog;
 using OpenRFID.Core.Pipeline;
+using OpenRFID.Core.Pipeline.Distance;
 using OpenRFID.Core.Pipeline.Filters;
 using OpenRFID.Core.Storage;
 
@@ -29,6 +31,7 @@ public sealed record ReaderStatusInfo
     public required string ProviderId { get; init; }
     public required ConnectionState State { get; init; }
     public required DateTimeOffset LastSeenUtc { get; init; }
+    public bool IsScanning { get; init; }
 }
 
 /// <summary>
@@ -42,6 +45,9 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
     private readonly ConcurrentDictionary<string, ReaderHealthWatchdog> _watchdogs = new();
     private readonly ConcurrentDictionary<string, ReaderStatusInfo> _readerStatuses = new();
 
+    private readonly ActiveEpcCatalogFilter _activeEpcFilter = new();
+    private GarmentCloudSyncService? _cloudSyncService;
+
     private TagFilterPipeline _pipeline = new();
     private HttpClient? _httpClient;
     private HttpDispatcher? _httpDispatcher;
@@ -49,9 +55,13 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
     private ReplayController? _replayController;
     private BatchTriggerManager? _batchTriggerManager;
     private readonly PayloadTemplateEngine _templateEngine = new();
+    private readonly DistanceEstimator _distanceEstimator = new();
 
     private long _totalRawTags = 0;
     private long _totalFilteredTags = 0;
+
+    public GarmentCloudSyncService? CloudSync => _cloudSyncService;
+    public ActiveEpcCatalogFilter ActiveEpcFilter => _activeEpcFilter;
 
     public event EventHandler<TagReadEvent>? RawTagReceived;
     public event EventHandler<TagReadEvent>? FilteredTagDispatched;
@@ -70,7 +80,17 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
     /// </summary>
     public async Task<SystemHealthStatus> GetHealthStatusAsync(CancellationToken ct = default)
     {
-        var statuses = _readerStatuses.Values.ToList();
+        var statuses = _readerStatuses.Values.Select(s =>
+        {
+            var conn = GetReaderConnection(s.ReaderId);
+            var ops = GetHardwareOperations(s.ReaderId);
+            var currentState = conn != null ? conn.State : s.State;
+            return s with 
+            { 
+                State = currentState,
+                IsScanning = ops?.IsScanning ?? false 
+            };
+        }).ToList();
         var connectedCount = statuses.Count(s => s.State == ConnectionState.Connected);
         var queueCount = _offlineQueue != null ? await _offlineQueue.GetQueueCountAsync(ct) : 0;
 
@@ -108,6 +128,11 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
 
         // 4. Initialize Batch Trigger Manager according to configured TriggerMode
         RebuildBatchTriggerManager(config.Dispatch);
+
+        // 5. Initialize Cloud Sync Service
+        _cloudSyncService = new GarmentCloudSyncService(_configService, _activeEpcFilter, offlineQueue: _offlineQueue);
+        _cloudSyncService.LogOccurred += (s, msg) => Log(msg);
+        _cloudSyncService.Start();
 
         // 5. Initialize Registered Reader Statuses
         foreach (var rConfig in config.Readers)
@@ -151,6 +176,122 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
         }
     }
 
+    public async Task<bool> RemoveReaderConnectionAsync(string readerId)
+    {
+        if (string.IsNullOrWhiteSpace(readerId)) return false;
+
+        Log($"[Orchestrator] Removing reader '{readerId}'...");
+
+        if (_watchdogs.TryRemove(readerId, out var watchdog))
+        {
+            watchdog.StatusChanged -= OnConnectionStatusChanged;
+            await watchdog.DisposeAsync();
+        }
+
+        if (_activeConnections.TryRemove(readerId, out var connection))
+        {
+            connection.TagRead -= OnRawTagFromReader;
+            connection.StatusChanged -= OnConnectionStatusChanged;
+            await connection.DisconnectAsync();
+            await connection.DisposeAsync();
+        }
+
+        _readerStatuses.TryRemove(readerId, out _);
+        Log($"[Orchestrator] Reader '{readerId}' removed successfully.");
+        return true;
+    }
+
+    public IReaderConnection? GetReaderConnection(string readerId)
+    {
+        return _activeConnections.TryGetValue(readerId, out var conn) ? conn : null;
+    }
+
+    public IReaderHardwareOperations? GetHardwareOperations(string readerId)
+    {
+        if (_activeConnections.TryGetValue(readerId, out var conn) && conn is IReaderHardwareOperations ops)
+        {
+            return ops;
+        }
+        return null;
+    }
+
+    public async Task<bool> ConnectReaderAsync(string readerId)
+    {
+        var conn = GetReaderConnection(readerId);
+        if (conn != null)
+        {
+            await conn.ConnectAsync();
+            if (_readerStatuses.TryGetValue(readerId, out var info))
+            {
+                _readerStatuses[readerId] = info with { State = conn.State, LastSeenUtc = DateTimeOffset.UtcNow };
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public async Task<bool> DisconnectReaderAsync(string readerId)
+    {
+        var conn = GetReaderConnection(readerId);
+        if (conn != null)
+        {
+            if (conn is IReaderHardwareOperations ops)
+            {
+                await ops.StopInventoryAsync();
+            }
+            await conn.DisconnectAsync();
+            if (_readerStatuses.TryGetValue(readerId, out var info))
+            {
+                _readerStatuses[readerId] = info with { State = conn.State, LastSeenUtc = DateTimeOffset.UtcNow };
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public async Task<bool> StartScanAsync(string readerId)
+    {
+        var ops = GetHardwareOperations(readerId);
+        if (ops != null)
+        {
+            return await ops.StartInventoryAsync();
+        }
+        return false;
+    }
+
+    public async Task<bool> StopScanAsync(string readerId)
+    {
+        var ops = GetHardwareOperations(readerId);
+        if (ops != null)
+        {
+            return await ops.StopInventoryAsync();
+        }
+        return false;
+    }
+
+    public async Task StartAllScannersAsync()
+    {
+        foreach (var conn in _activeConnections.Values)
+        {
+            if (conn is IReaderHardwareOperations ops)
+            {
+                await ops.StartInventoryAsync();
+            }
+        }
+    }
+
+    public async Task StopAllScannersAsync()
+    {
+        foreach (var conn in _activeConnections.Values)
+        {
+            if (conn is IReaderHardwareOperations ops)
+            {
+                await ops.StopInventoryAsync();
+            }
+        }
+    }
+
+
     public void InjectRawTag(TagReadEvent tag)
     {
         OnRawTagEvent(tag);
@@ -163,18 +304,25 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
 
     private void OnRawTagEvent(TagReadEvent tag)
     {
+        // Enrich tag with distance estimation if configured for this reader
+        var readerConfig = _configService.Current.Readers.FirstOrDefault(r => r.ReaderId == tag.ReaderId);
+        var enrichedTag = _distanceEstimator.Estimate(tag, readerConfig);
+
         Interlocked.Increment(ref _totalRawTags);
-        RawTagReceived?.Invoke(this, tag);
+        RawTagReceived?.Invoke(this, enrichedTag);
 
         // Run through filter pipeline
-        var result = _pipeline.Process(tag);
+        var result = _pipeline.Process(enrichedTag);
         if (result.IsPassed)
         {
             Interlocked.Increment(ref _totalFilteredTags);
-            FilteredTagDispatched?.Invoke(this, tag);
+            FilteredTagDispatched?.Invoke(this, enrichedTag);
 
             // Enqueue tag to BatchTriggerManager for dispatch
-            _batchTriggerManager?.Enqueue(tag);
+            _batchTriggerManager?.Enqueue(enrichedTag);
+
+            // Enqueue tag to Cloud Sync Service (if reader has CloudApiKey)
+            _cloudSyncService?.EnqueueTagForCloudDispatch(enrichedTag);
         }
     }
 
@@ -301,6 +449,9 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
                 endTime: TimeOnly.FromTimeSpan(filterConfig.AllowedScheduleEnd.Value)));
         }
 
+        _activeEpcFilter.IsEnabled = _configService.Current.Cloud.EnableActiveEpcFilter;
+        filters.Add(_activeEpcFilter);
+
         _pipeline = new TagFilterPipeline(filters);
     }
 
@@ -336,6 +487,12 @@ public sealed class MiddlewareOrchestrator : IAsyncDisposable
         {
             await _replayController.DisposeAsync();
             _replayController = null;
+        }
+
+        if (_cloudSyncService != null)
+        {
+            await _cloudSyncService.DisposeAsync();
+            _cloudSyncService = null;
         }
 
         IsRunning = false;

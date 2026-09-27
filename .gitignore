@@ -18,6 +18,13 @@ out/
 *.db-shm
 *.log
 
+# Scratch, testing scripts & local dumps
+scratch/
+test-results/
+*.tmp
+*.dump
+.codebase-memory/
+
 # OS generated files
 Thumbs.db
 ehthumbs.db

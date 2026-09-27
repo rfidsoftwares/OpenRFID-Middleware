@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,15 +8,19 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="app.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="app.css?v=4.0">
 </head>
+
 <body>
     <div class="app-layout">
         <!-- Header Nav -->
         <header class="app-header">
             <div class="logo-area">
-                <img src="logo.svg" alt="OpenRFID Logo" class="brand-logo-img" style="height: 38px; width: auto; max-width: 160px; object-fit: contain; margin-right: 8px;" />
+                <img src="logo.svg" alt="OpenRFID Logo" class="brand-logo-img"
+                    style="height: 38px; width: auto; max-width: 160px; object-fit: contain; margin-right: 8px;" />
                 <div class="brand-title">
                     <h1>OpenRFID Middleware</h1>
                     <span class="version-badge">v1.0.0</span>
@@ -60,6 +65,12 @@
                 <div class="section-header">
                     <h2>Live Tag Stream Telemetry</h2>
                     <div class="action-bar">
+                        <button class="btn btn-success btn-sm" id="btn-global-start-scan"
+                            onclick="startAllScanners()">▶️ Start Scanning</button>
+                        <button class="btn btn-warning btn-sm" id="btn-global-stop-scan" onclick="stopAllScanners()">⏸️
+                            Pause Scanning</button>
+                        <button class="btn btn-outline btn-sm" id="btn-global-single-read"
+                            onclick="triggerGlobalSingleRead()">⚡ Single Read Tag</button>
                         <button class="btn btn-outline btn-sm" id="btn-pause-stream">⏸️ Pause Stream</button>
                         <button class="btn btn-outline btn-sm" id="btn-clear-stream">🗑️ Clear Table</button>
                     </div>
@@ -69,19 +80,21 @@
                     <table class="telemetry-table">
                         <thead>
                             <tr>
-                                <th>Timestamp (UTC)</th>
+                                <th>First Scan</th>
+                                <th>Last Scan</th>
                                 <th>EPC</th>
                                 <th>TID</th>
                                 <th>Reader ID</th>
                                 <th>Antenna</th>
                                 <th>RSSI</th>
+                                <th>Distance</th>
                                 <th>Read Count</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
                         <tbody id="telemetry-table-body">
                             <tr class="empty-row">
-                                <td colspan="8">Waiting for incoming RFID tag reads...</td>
+                                <td colspan="10">Waiting for incoming RFID tag reads...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -91,8 +104,19 @@
             <!-- TAB 2: Readers Setup -->
             <section id="tab-readers" class="tab-content">
                 <div class="section-header">
-                    <h2>Reader Hardware Configuration</h2>
-                    <button class="btn btn-primary" id="btn-add-reader">+ Add Reader</button>
+                    <div>
+                        <h2 style="margin-bottom: 0.25rem;">Reader Hardware & Scanner Management</h2>
+                        <p style="margin: 0; color: #94a3b8; font-size: 0.85rem;">Manage connected RFID readers, adjust
+                            RF power, frequency regions, and initiate tag read/write operations.</p>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <button class="btn btn-success btn-sm" onclick="startAllScanners()">▶️ Start All</button>
+                        <button class="btn btn-warning btn-sm" onclick="stopAllScanners()">⏸️ Pause All</button>
+                        <button class="btn btn-secondary btn-sm" id="btn-open-discovery"
+                            onclick="if(window.openDiscoveryModal) window.openDiscoveryModal();">🔍 Auto-Discover
+                            Devices</button>
+                        <button class="btn btn-primary btn-sm" id="btn-add-reader">+ Add Reader</button>
+                    </div>
                 </div>
 
                 <div class="grid-layout" id="readers-grid">
@@ -113,8 +137,10 @@
                         <h3>⏱️ Deduplication Rules</h3>
                         <div class="form-group">
                             <label for="sliding-window-sec">Sliding Time Window (Seconds)</label>
-                            <input type="number" id="sliding-window-sec" min="0" max="86400" step="0.5" class="form-input" value="5.0">
-                            <span class="help-text">Ignore duplicate tags read within this duration on the same antenna.</span>
+                            <input type="number" id="sliding-window-sec" min="0" max="86400" step="0.5"
+                                class="form-input" value="5.0">
+                            <span class="help-text">Ignore duplicate tags read within this duration on the same
+                                antenna.</span>
                         </div>
 
                         <div class="form-group checkbox-group">
@@ -130,7 +156,8 @@
                     <div class="card">
                         <h3>📶 Signal Strength & Hardware Filters</h3>
                         <div class="form-group">
-                            <label for="min-rssi">Minimum RSSI Threshold (dBm): <span id="rssi-val">-75</span> dBm</label>
+                            <label for="min-rssi">Minimum RSSI Threshold (dBm): <span id="rssi-val">-75</span>
+                                dBm</label>
                             <input type="range" id="min-rssi" min="-100" max="-20" value="-75" class="form-range">
                         </div>
 
@@ -146,13 +173,15 @@
                         <div class="form-row">
                             <div class="form-group flex-1">
                                 <label for="epc-regex">EPC Regex Pattern</label>
-                                <input type="text" id="epc-regex" class="form-input font-mono" placeholder="^E280[0-9A-F]+$">
+                                <input type="text" id="epc-regex" class="form-input font-mono"
+                                    placeholder="^E280[0-9A-F]+$">
                             </div>
                             <button class="btn btn-secondary align-self-end" id="btn-test-regex">Test Regex</button>
                         </div>
                         <div class="form-group">
                             <label for="test-epcs-input">Sample EPCs (One per line)</label>
-                            <textarea id="test-epcs-input" class="form-textarea font-mono" rows="3">E28011912000000000001234&#10;E20034120123456789&#10;ABCD1234567890</textarea>
+                            <textarea id="test-epcs-input" class="form-textarea font-mono"
+                                rows="3">E28011912000000000001234&#10;E20034120123456789&#10;ABCD1234567890</textarea>
                         </div>
                         <div id="regex-results-container" class="test-output-box font-mono">
                             Run test to see EPC regex match results.
@@ -169,6 +198,75 @@
                 </div>
 
                 <div class="form-grid">
+                    <!-- Cloud Platform Integration -->
+                    <div class="card full-width"
+                        style="border: 1px solid #0284c7; background: linear-gradient(135deg, rgba(15,23,42,0.95), rgba(8,47,73,0.45));">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                            <div>
+                                <h3 style="margin: 0; color: #38bdf8; display: flex; align-items: center; gap: 8px;">
+                                    <span>☁️</span> RFID Cloud Platform Integration
+                                </h3>
+                                <p style="margin: 0.25rem 0 0 0; color: #94a3b8; font-size: 0.85rem;">
+                                    Connect OpenRFID Middleware to your Cloud backend (<span class="font-mono"
+                                        style="color: #cbd5e1;">deviceApi</span>). Dispatches gate inventory scans,
+                                    sends 30s heartbeats, and filters tags against active catalog items.
+                                </p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" id="btn-save-cloud-config">💾 Save Cloud
+                                Config</button>
+                        </div>
+
+                        <div class="form-grid"
+                            style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 0;">
+                            <!-- Cloud Endpoint URL -->
+                            <div class="form-group">
+                                <label for="cloud-base-url" style="color: #e2e8f0; font-weight: 500;">Cloud Base
+                                    Endpoint URL</label>
+                                <div style="display: flex; gap: 0.5rem;">
+                                    <input type="url" id="cloud-base-url" class="form-input font-mono"
+                                        style="font-size: 0.85rem;"
+                                        value="https://asia-south1-myshopassistant-9b7ac.cloudfunctions.net/deviceApi"
+                                        placeholder="https://...cloudfunctions.net/deviceApi">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btn-test-cloud-endpoint"
+                                        style="white-space: nowrap;">⚡ Ping</button>
+                                </div>
+                                <span class="help-text">Direct URL to your Firebase Cloud Function or local
+                                    emulator.</span>
+                            </div>
+
+                            <!-- Active EPC Whitelist Filter -->
+                            <div class="form-group"
+                                style="background: rgba(15, 23, 42, 0.6); padding: 0.85rem 1rem; border-radius: 8px; border: 1px solid #334155;">
+                                <div
+                                    style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                                    <div>
+                                        <div style="font-weight: 600; color: #f8fafc; font-size: 0.9rem;">Filter by
+                                            Active EPC List</div>
+                                        <div style="font-size: 0.75rem; color: #94a3b8;">Drops rogue/unregistered tags;
+                                            only processes items present in your garment catalog.</div>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="cloud-active-epc-toggle">
+                                        <span class="slider"></span>
+                                    </label>
+                                </div>
+                                <div
+                                    style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid rgba(51, 65, 85, 0.5);">
+                                    <span id="cloud-catalog-status"
+                                        style="font-size: 0.8rem; color: #38bdf8; font-family: monospace;">0 active EPCs
+                                        cached</span>
+                                    <button type="button" class="btn btn-outline btn-xs" id="btn-cloud-sync-catalog">🔄
+                                        Sync Catalog Now</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="cloud-test-result-box"
+                            style="display: none; margin-top: 0.75rem; padding: 0.65rem 0.9rem; border-radius: 6px; font-size: 0.85rem;">
+                        </div>
+                    </div>
+
                     <!-- Endpoint & Method -->
                     <div class="card">
                         <h3>🌐 HTTP Target Configuration</h3>
@@ -184,7 +282,8 @@
 
                         <div class="form-group">
                             <label for="target-url">Target Endpoint URL</label>
-                            <input type="url" id="target-url" class="form-input" value="http://localhost:8080/api/v1/tags">
+                            <input type="url" id="target-url" class="form-input"
+                                value="http://localhost:8080/api/v1/tags">
                         </div>
 
                         <div class="form-group">
@@ -213,16 +312,19 @@
 
                         <div class="form-group">
                             <label for="custom-template">Custom Liquid / Handlebars Template (Optional)</label>
-                            <textarea id="custom-template" class="form-textarea font-mono" rows="3" placeholder="Leave empty for standard format default"></textarea>
+                            <textarea id="custom-template" class="form-textarea font-mono" rows="3"
+                                placeholder="Leave empty for standard format default"></textarea>
                         </div>
 
-                        <button class="btn btn-secondary w-100" id="btn-preview-template">👁️ Preview Rendered Output</button>
+                        <button class="btn btn-secondary w-100" id="btn-preview-template">👁️ Preview Rendered
+                            Output</button>
                     </div>
 
                     <!-- Interactive Preview Window -->
                     <div class="card full-width">
                         <h3>💻 Live Template Preview Box</h3>
-                        <pre id="template-preview-output" class="code-preview font-mono">Click 'Preview Rendered Output' to generate sample payload preview.</pre>
+                        <pre id="template-preview-output"
+                            class="code-preview font-mono">Click 'Preview Rendered Output' to generate sample payload preview.</pre>
                     </div>
                 </div>
             </section>
@@ -240,24 +342,35 @@
         </main>
     </div>
 
-    <!-- Modal for Adding Reader -->
+    <!-- Modal for Adding / Editing Reader -->
     <div class="modal-backdrop" id="reader-modal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3>Configure Reader Instance</h3>
+                <h3 id="modal-reader-title">Configure Reader Instance</h3>
                 <button class="modal-close" id="btn-close-modal">&times;</button>
             </div>
             <div class="modal-body">
-                <div class="form-group">
-                    <label for="modal-reader-id">Reader ID</label>
-                    <input type="text" id="modal-reader-id" class="form-input" placeholder="e.g. Reader-Gate-1">
+                <input type="hidden" id="modal-is-edit" value="false" />
+                <input type="hidden" id="modal-original-id" value="" />
+
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="modal-reader-id">Reader ID</label>
+                        <input type="text" id="modal-reader-id" class="form-input" placeholder="e.g. Reader-Gate-1">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="modal-brand-name">Brand / Friendly Name</label>
+                        <input type="text" id="modal-brand-name" class="form-input"
+                            placeholder="e.g. Microchip AD-IW0A / HID_300">
+                    </div>
                 </div>
 
                 <div class="form-group">
                     <label for="modal-provider-id">Provider / Hardware Protocol</label>
                     <select id="modal-provider-id" class="form-select">
+                        <option value="Identium">Identium / Microchip RCP (IW4A / I-Series / USB)</option>
+                        <option value="Identium4Port">Identium 4-Port Fixed Reader (Port 9090)</option>
                         <option value="LLRP">LLRP Protocol (Low Level Reader Protocol)</option>
-                        <option value="Identium">Identium Reader API</option>
                         <option value="Impinj">Impinj Octane SDK / MQTT</option>
                         <option value="Zebra">Zebra FX Series SDK</option>
                         <option value="Sockets">TCP/UDP Raw Socket</option>
@@ -269,12 +382,130 @@
 
                 <div class="form-row">
                     <div class="form-group flex-2">
-                        <label for="modal-ip">IP Address / COM Port</label>
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+                            <label for="modal-ip" style="margin-bottom: 0;">IP Address / COM Port</label>
+                            <button type="button" class="btn btn-outline btn-xs" id="btn-quick-discover"
+                                style="font-size: 0.75rem; padding: 0.15rem 0.4rem;">🔍 Auto-Detect</button>
+                        </div>
                         <input type="text" id="modal-ip" class="form-input" placeholder="192.168.1.100 or COM3">
                     </div>
                     <div class="form-group flex-1">
-                        <label for="modal-port">Port</label>
-                        <input type="number" id="modal-port" class="form-input" placeholder="5084">
+                        <label for="modal-port">Port / Baud</label>
+                        <input type="number" id="modal-port" class="form-input" placeholder="6000 or 115200">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group flex-1">
+                        <label for="modal-rf-power">RF Power (dBm)</label>
+                        <input type="number" id="modal-rf-power" class="form-input" min="0" max="33" value="30">
+                    </div>
+                    <div class="form-group flex-1">
+                        <label for="modal-region">Frequency Region</label>
+                        <select id="modal-region" class="form-select">
+                            <option value="US_902_928">US FCC (902-928 MHz)</option>
+                            <option value="EUR_ETSI_868">India / EUR ETSI (865-867 / 868 MHz)</option>
+                            <option value="CHN_920_925">China (920-925 MHz)</option>
+                            <option value="OPEN_860_960">Open / Custom (860-960 MHz)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- TID Memory Scan Toggle (Default: OFF) -->
+                <div class="form-group"
+                    style="margin-top: 0.75rem; background: rgba(15, 23, 42, 0.5); padding: 0.75rem 0.9rem; border-radius: 6px; border: 1px solid #334155;">
+                    <div style="display: flex; align-items: center; justify-content: space-between;">
+                        <div>
+                            <div style="font-weight: 600; color: #f8fafc; font-size: 0.9rem;">Enable Silicon TID Scan
+                            </div>
+                            <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Reads unique factory
+                                silicon TID memory alongside EPC. Keep <strong>OFF</strong> by default for highest
+                                inventory speed.</div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="modal-enable-tid">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Distance Estimation Method & Calibration -->
+                <div class="form-group"
+                    style="margin-top: 0.75rem; background: rgba(15, 23, 42, 0.5); padding: 0.75rem 0.9rem; border-radius: 6px; border: 1px solid #334155;">
+                    <div style="margin-bottom: 0.5rem;">
+                        <label for="modal-distance-method"
+                            style="font-weight: 600; color: #f8fafc; font-size: 0.9rem; display: block; margin-bottom: 0.25rem;">
+                            📏 Distance Estimation Method
+                        </label>
+                        <select id="modal-distance-method" class="form-select">
+                            <option value="RssiPathLoss" selected>RSSI (Log-Distance Path Loss Model) [Default]</option>
+                            <option value="MultiAntennaDifferential">Multi-Antenna Differential (Port 1 vs Port 2)
+                            </option>
+                            <option value="RfPhaseDifference">RF Phase Difference (Phase Ranging)</option>
+                            <option value="SensorFusionRssiPhase">Sensor Fusion (RSSI + RF Phase)</option>
+                            <option value="None">Disabled / None</option>
+                        </select>
+                    </div>
+                    <div class="form-row" style="margin-top: 0.5rem;">
+                        <div class="form-group flex-1" style="margin-bottom: 0;">
+                            <label for="modal-rssi-1m" style="font-size: 0.75rem; color: #94a3b8;">RSSI @ 1m
+                                (dBm)</label>
+                            <input type="number" id="modal-rssi-1m" class="form-input font-mono" value="-50" min="-90"
+                                max="-20" step="0.5">
+                        </div>
+                        <div class="form-group flex-1" style="margin-bottom: 0;">
+                            <label for="modal-path-loss-exp" style="font-size: 0.75rem; color: #94a3b8;">Path Loss Exp
+                                (n)</label>
+                            <input type="number" id="modal-path-loss-exp" class="form-input font-mono" value="2.5"
+                                min="1.0" max="5.0" step="0.1">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cloud Integration (API Key & Frequency) -->
+                <div class="form-group"
+                    style="margin-top: 0.75rem; background: rgba(8, 47, 73, 0.25); padding: 0.85rem 0.9rem; border-radius: 8px; border: 1px solid #0284c7;">
+                    <div
+                        style="font-weight: 600; color: #38bdf8; font-size: 0.9rem; margin-bottom: 0.35rem; display: flex; align-items: center; gap: 6px;">
+                        <span>☁️</span> Cloud Integration & Heartbeat
+                    </div>
+                    <p style="margin: 0 0 0.6rem 0; font-size: 0.75rem; color: #94a3b8;">
+                        Paste the reader's API Key generated in your Cloud web console (<span class="font-mono">Admin
+                            &gt; Readers</span>). Middleware will automatically send 30s
+                        heartbeats to keep it <strong>ONLINE</strong> in the cloud.
+                    </p>
+
+                    <div class="form-group" style="margin-bottom: 0.6rem;">
+                        <label for="modal-cloud-api-key" style="font-size: 0.8rem; color: #e2e8f0;">Reader API Key
+                            (<span class="font-mono">x-api-key</span>)</label>
+                        <div style="display: flex; gap: 0.4rem;">
+                            <input type="password" id="modal-cloud-api-key" class="form-input font-mono"
+                                style="font-size: 0.85rem;" placeholder="e.g. rfid_fx_9a8b7c6d5e4f...">
+                            <button type="button" class="btn btn-outline btn-xs" id="btn-toggle-key-visibility"
+                                title="Show / Hide Key">👁️</button>
+                            <button type="button" class="btn btn-secondary btn-xs" id="btn-verify-modal-key"
+                                style="white-space: nowrap;">⚡ Verify</button>
+                        </div>
+                        <div id="modal-key-verify-feedback"
+                            style="display: none; margin-top: 0.35rem; font-size: 0.78rem;"></div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group flex-1" style="margin-bottom: 0;">
+                            <label for="modal-cloud-sync-freq" style="font-size: 0.8rem; color: #e2e8f0;">Cloud Send
+                                Frequency (ms)</label>
+                            <input type="number" id="modal-cloud-sync-freq" class="form-input" min="100" max="60000"
+                                step="100" value="1000" placeholder="1000">
+                            <span class="help-text">Batch interval for pushing tag scans (default: 1000ms).</span>
+                        </div>
+                        <div class="form-group flex-1" style="margin-bottom: 0;">
+                            <label for="modal-cloud-warehouse" style="font-size: 0.8rem; color: #e2e8f0;">Warehouse ID
+                                (Optional)</label>
+                            <input type="text" id="modal-cloud-warehouse" class="form-input font-mono"
+                                placeholder="Default from key">
+                            <span class="help-text">Override warehouse location if needed.</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -285,6 +516,563 @@
         </div>
     </div>
 
-    <script src="app.js"></script>
+    <!-- Modal for Hardware Settings & Tag Operations (OEM Demo Equivalent) -->
+    <div class="modal-backdrop" id="hardware-settings-modal">
+        <div class="modal-card hardware-modal-card">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <span style="font-size: 1.4rem;">⚙️</span>
+                    <div>
+                        <h3 style="margin: 0;" id="hw-modal-reader-title">RFID Reader Hardware Controls</h3>
+                        <span style="font-size: 0.8rem; color: #94a3b8;" id="hw-modal-reader-sub">IW4A / I-Series / RCP
+                            Protocol Parameters</span>
+                    </div>
+                </div>
+                <button class="modal-close" onclick="closeHardwareModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="padding-top: 0.5rem;">
+                <!-- Segmented Tabs matching OEM Tool -->
+                <div class="discovery-segment-container" style="margin-bottom: 1.25rem;">
+                    <button type="button" class="discovery-seg-btn active" id="hw-seg-rf" onclick="switchHwTab('rf')">
+                        <span class="seg-icon">📡</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">RF & Frequency</span>
+                            <span class="seg-sub">Output Power & Band</span>
+                        </div>
+                    </button>
+                    <button type="button" class="discovery-seg-btn" id="hw-seg-base" onclick="switchHwTab('base')">
+                        <span class="seg-icon">⚙️</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">Base Settings</span>
+                            <span class="seg-sub">Work Mode & Intervals</span>
+                        </div>
+                    </button>
+                    <button type="button" class="discovery-seg-btn" id="hw-seg-tags" onclick="switchHwTab('tags')">
+                        <span class="seg-icon">🏷️</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">Tag Operations</span>
+                            <span class="seg-sub">Single Read & EPC Write</span>
+                        </div>
+                    </button>
+                    <button type="button" class="discovery-seg-btn" id="hw-seg-gpio" onclick="switchHwTab('gpio')">
+                        <span class="seg-icon">🔔</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">Buzzer & GPIO</span>
+                            <span class="seg-sub">Beep & Relay Pulse</span>
+                        </div>
+                    </button>
+                    <button type="button" class="discovery-seg-btn" id="hw-seg-distance"
+                        onclick="switchHwTab('distance')">
+                        <span class="seg-icon">📏</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">Distance Ranging</span>
+                            <span class="seg-sub">Path Loss & Phase</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- HW PANE 1: RF & Frequency -->
+                <div class="hw-tab-pane" id="hw-pane-rf" style="display: block;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <h4
+                            style="margin-top: 0; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            RF Transmitter & Power Control</h4>
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                <label for="hw-rf-power" style="margin-bottom: 0; font-weight: 600;">RF Output Power:
+                                    <span id="hw-power-val" style="color: #38bdf8; font-size: 1.1rem;">30
+                                        dBm</span></label>
+                                <span class="badge-tag tag-usb" id="hw-power-badge">Max Power (30 dBm)</span>
+                            </div>
+                            <input type="range" id="hw-rf-power" min="0" max="30" value="30" class="form-range"
+                                oninput="document.getElementById('hw-power-val').textContent = this.value + ' dBm'">
+                        </div>
+
+                        <div class="form-row" style="margin-top: 1.25rem;">
+                            <div class="form-group flex-1">
+                                <label for="hw-frequency-region">Frequency Area / Region</label>
+                                <select id="hw-frequency-region" class="form-select">
+                                    <option value="US_902_928">0x01: US FCC (902.00 MHz - 928.00 MHz)</option>
+                                    <option value="EUR_ETSI_868">0x02: India / EUR ETSI (865.00 MHz - 867.00 / 868.00
+                                        MHz)</option>
+                                    <option value="CHN_920_925">0x03: China (920.00 MHz - 925.00 MHz)</option>
+                                    <option value="OPEN_860_960">0x04: Open / Custom (860.00 MHz - 960.00 MHz)</option>
+                                </select>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label>Active Antenna Ports</label>
+                                <div style="display: flex; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <label class="port-chip"><input type="checkbox" id="hw-ant-1" checked> Port 1</label>
+                                    <label class="port-chip"><input type="checkbox" id="hw-ant-2" checked> Port 2</label>
+                                    <label class="port-chip"><input type="checkbox" id="hw-ant-3" checked> Port 3</label>
+                                    <label class="port-chip"><input type="checkbox" id="hw-ant-4" checked> Port 4</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem; justify-content: flex-end;">
+                            <button class="btn btn-outline btn-sm" onclick="loadHardwareParams()">🔄 Get
+                                (Query)</button>
+                            <button class="btn btn-primary btn-sm" onclick="saveRfParams()">💾 Set RF Settings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HW PANE 2: Base Settings & Work Mode -->
+                <div class="hw-tab-pane" id="hw-pane-base" style="display: none;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <h4
+                            style="margin-top: 0; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            Basic Parameters Control</h4>
+                        <div class="form-row" style="margin-top: 1rem;">
+                            <div class="form-group flex-1">
+                                <label for="hw-work-mode">Work Mode</label>
+                                <select id="hw-work-mode" class="form-select">
+                                    <option value="Command">Command Mode (Master-Slave)</option>
+                                    <option value="Auto">Auto / Active Scan Mode</option>
+                                    <option value="Trigger">Trigger Mode (External Sensor)</option>
+                                </select>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="hw-output-mode">Output Interface</label>
+                                <select id="hw-output-mode" class="form-select">
+                                    <option value="RS232">RS232 / USB Virtual COM (SPP)</option>
+                                    <option value="TCP_IP">TCP/IP Network Stream</option>
+                                    <option value="Wiegand26">Wiegand 26-bit</option>
+                                    <option value="Wiegand34">Wiegand 34-bit</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label for="hw-read-interval">Read Interval (*10ms)</label>
+                                <input type="number" id="hw-read-interval" class="form-input" value="10" min="1"
+                                    max="255">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="hw-same-id-interval">Same ID Interval (*0.5s)</label>
+                                <input type="number" id="hw-same-id-interval" class="form-input" value="1" min="0"
+                                    max="60">
+                            </div>
+                        </div>
+
+                        <!-- Impinj Fast TID Scan Control -->
+                        <div class="form-group"
+                            style="margin-top: 1rem; background: rgba(15, 23, 42, 0.5); padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #334155;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <div>
+                                    <div style="font-weight: 600; color: #f8fafc; font-size: 0.9rem;">Impinj Fast TID
+                                        Scan Mode (CMD 0x79)</div>
+                                    <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">Reads tag unique
+                                        silicon TID memory along with EPC. (Default: OFF).</div>
+                                </div>
+                                <label class="toggle-switch">
+                                    <input type="checkbox" id="hw-enable-tid">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem; justify-content: flex-end;">
+                            <button class="btn btn-outline btn-sm" onclick="loadHardwareParams()">🔄 Get</button>
+                            <button class="btn btn-primary btn-sm" onclick="saveBaseParams()">💾 Set Base
+                                Settings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HW PANE 3: Tag Read & Write Tool (OEM EPC Gen2) -->
+                <div class="hw-tab-pane" id="hw-pane-tags" style="display: none;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            <h4 style="margin: 0; color: #f8fafc;">Single Read Tag (F9)</h4>
+                            <button class="btn btn-success btn-sm" onclick="executeSingleRead()">⚡ Single Read
+                                Tag</button>
+                        </div>
+
+                        <!-- Read Result Box with DEC & Wiegand WG26 Breakdown -->
+                        <div id="single-read-result-box"
+                            style="margin-top: 1rem; padding: 0.75rem; background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; border-radius: 6px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; min-height: 48px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <span id="single-read-text" style="color: #94a3b8;">Click 'Single Read Tag' to detect an
+                                    RFID tag in the RF field...</span>
+                                <button class="btn btn-outline btn-xs" id="btn-copy-read-epc" style="display: none;"
+                                    onclick="copyReadEpcToWrite()">📋 Copy to Write Tool</button>
+                            </div>
+                            <div id="single-read-wg-breakdown"
+                                style="display: none; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px dashed #334155; font-size: 0.8rem; color: #cbd5e1;">
+                                <span>DEC: <strong id="read-dec-val" style="color: #38bdf8;">-</strong></span> |
+                                <span>HEX: <strong id="read-hex-val" style="color: #a855f7;">-</strong></span> |
+                                <span>WG26: <strong id="read-wg-val" style="color: #4ade80;">-</strong></span>
+                            </div>
+                        </div>
+
+                        <h4
+                            style="margin-top: 1.5rem; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            Quick Write Tag / EPC Programmer (F12)</h4>
+                        <div class="form-row" style="margin-top: 1rem;">
+                            <div class="form-group flex-2">
+                                <label for="write-tag-new-epc">New EPC Hex String (e.g.
+                                    E28011700000020B12345678)</label>
+                                <input type="text" id="write-tag-new-epc" class="form-input font-mono"
+                                    placeholder="E28011700000020B12345678" oninput="updateWriteNumberBreakdown()">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="write-tag-pwd">Access Password</label>
+                                <input type="text" id="write-tag-pwd" class="form-input font-mono" value="00000000"
+                                    maxlength="8">
+                            </div>
+                        </div>
+
+                        <!-- Be Written Num / Wiegand Conversion Display -->
+                        <div
+                            style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: rgba(15, 23, 42, 0.4); border: 1px solid #334155; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;">
+                            <div><span style="color: #94a3b8;">DEC:</span> <span id="write-dec-display"
+                                    style="color: #38bdf8;">00000000</span></div>
+                            <div><span style="color: #94a3b8;">HEX:</span> <span id="write-hex-display"
+                                    style="color: #a855f7;">00-00-00</span></div>
+                            <div><span style="color: #94a3b8;">WG26:</span> <span id="write-wg-display"
+                                    style="color: #4ade80;">000,00000</span></div>
+                        </div>
+
+                        <div
+                            style="display: flex; gap: 0.5rem; justify-content: space-between; align-items: center; margin-top: 1rem;">
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="btn btn-outline btn-sm" onclick="adjustEpcHex(1)">➕ Plus One</button>
+                                <button class="btn btn-outline btn-sm" onclick="adjustEpcHex(-1)">➖ Minus One</button>
+                            </div>
+                            <button class="btn btn-primary btn-sm" onclick="executeWriteTag()">✍️ Write Tag EPC</button>
+                        </div>
+
+                        <div id="write-tag-status-box"
+                            style="display: none; margin-top: 0.75rem; padding: 0.5rem; border-radius: 4px; font-size: 0.85rem;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HW PANE 4: Buzzer & GPIO -->
+                <div class="hw-tab-pane" id="hw-pane-gpio" style="display: none;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <h4
+                            style="margin-top: 0; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            Reader Buzzer & GPIO Control</h4>
+                        <div class="form-group checkbox-group" style="margin-top: 1rem;">
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="hw-buzzer-toggle" checked>
+                                <span class="slider"></span>
+                            </label>
+                            <span class="label-text">Enable Hardware Buzzer Beep on RFID Tag Reads</span>
+                        </div>
+
+                        <div class="form-row" style="margin-top: 1rem; align-items: flex-end;">
+                            <div class="form-group flex-1">
+                                <label for="hw-beep-duration">Beep Pulse Duration (ms)</label>
+                                <select id="hw-beep-duration" class="form-select">
+                                    <option value="50">50 ms (Short Chirp)</option>
+                                    <option value="100" selected>100 ms (Standard Beep)</option>
+                                    <option value="250">250 ms (Medium Pulse)</option>
+                                    <option value="500">500 ms (Long Tone)</option>
+                                </select>
+                            </div>
+                            <div class="form-group flex-1">
+                                <button class="btn btn-primary w-100" onclick="triggerHardwareBeep()">🔔 Test Hardware
+                                    Beep</button>
+                            </div>
+                        </div>
+
+                        <h4
+                            style="margin-top: 1.5rem; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            Device Maintenance & Reset</h4>
+                        <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+                            <button class="btn btn-warning btn-sm" onclick="resetReaderHardware()">🔄 Reset Reader
+                                System</button>
+                            <button class="btn btn-outline btn-sm" onclick="reconnectReaderHardware()">🔌 Reconnect
+                                Reader</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- HW PANE 5: Distance Estimation & Path Loss Ranging -->
+                <div class="hw-tab-pane" id="hw-pane-distance" style="display: none;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem;">
+                        <h4
+                            style="margin-top: 0; color: #f8fafc; border-bottom: 1px solid #334155; padding-bottom: 0.5rem;">
+                            Tag Distance Estimation & Ranging Model</h4>
+                        <p style="font-size: 0.82rem; color: #94a3b8; margin: 0.5rem 0 1rem 0;">
+                            Configure mathematical ranging model to compute physical tag distance (~meters) and
+                            proximity zones (Immediate &lt;0.5m, Near &lt;1.5m, Mid &lt;4.0m, Far &gt;4.0m).
+                        </p>
+
+                        <div class="form-group" style="margin-bottom: 1rem;">
+                            <label for="hw-distance-method">Distance Estimation Method</label>
+                            <select id="hw-distance-method" class="form-select">
+                                <option value="RssiPathLoss">RSSI (Log-Distance Path Loss Model) [Default / Standard]
+                                </option>
+                                <option value="MultiAntennaDifferential">Multi-Antenna Differential (Port 1 vs Port 2)
+                                </option>
+                                <option value="RfPhaseDifference">RF Phase Difference (Phase Ranging)</option>
+                                <option value="SensorFusionRssiPhase">Sensor Fusion (RSSI + RF Phase)</option>
+                                <option value="None">Disabled / None</option>
+                            </select>
+                            <span class="help-text">Default is Log-Distance Path Loss model with exponential
+                                smoothing.</span>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group flex-1">
+                                <label for="hw-rssi-1m">Reference RSSI @ 1 Meter (dBm)</label>
+                                <input type="number" id="hw-rssi-1m" class="form-input font-mono" value="-50" min="-90"
+                                    max="-20" step="0.5">
+                                <span class="help-text">Empirical signal strength at 1m distance (typical: -45 to -55
+                                    dBm).</span>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="hw-path-loss-exp">Path Loss Exponent (n)</label>
+                                <input type="number" id="hw-path-loss-exp" class="form-input font-mono" value="2.5"
+                                    min="1.0" max="5.0" step="0.1">
+                                <span class="help-text">Propagation factor (2.0 = Free space, 2.5 = Office, 3.2 =
+                                    Warehouse/Metal).</span>
+                            </div>
+                        </div>
+
+                        <div class="form-group"
+                            style="margin-top: 0.75rem; background: rgba(15, 23, 42, 0.5); padding: 0.75rem 1rem; border-radius: 6px; border: 1px solid #334155;">
+                            <label
+                                style="font-size: 0.8rem; color: #94a3b8; font-weight: 600; display: block; margin-bottom: 0.4rem;">Quick
+                                Calibration Presets:</label>
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button type="button" class="btn btn-outline btn-xs"
+                                    onclick="setPathLossPreset(2.0, -48)">Free Space / Line of Sight (n=2.0)</button>
+                                <button type="button" class="btn btn-outline btn-xs"
+                                    onclick="setPathLossPreset(2.5, -50)">Standard Office / Retail (n=2.5)</button>
+                                <button type="button" class="btn btn-outline btn-xs"
+                                    onclick="setPathLossPreset(3.2, -54)">Dense Warehouse / Metallic (n=3.2)</button>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 0.5rem; margin-top: 1.5rem; justify-content: flex-end;">
+                            <button class="btn btn-outline btn-sm" onclick="loadHardwareParams()">🔄 Revert</button>
+                            <button class="btn btn-primary btn-sm" onclick="saveDistanceParams()">💾 Save Distance
+                                Settings</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live RCP Hex Packet Stream Inspector (OEM Tool Bottom Log) -->
+                <div class="card" style="margin-top: 1rem; padding: 0.75rem 1rem; background: #0b1120;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <span
+                            style="font-size: 0.8rem; font-weight: 700; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">📡
+                            RCP Diagnostic Packet Stream (Hex)</span>
+                        <button class="btn btn-outline btn-xs"
+                            onclick="document.getElementById('rcp-packet-log-body').innerHTML = ''">Clear
+                            Packets</button>
+                    </div>
+                    <div style="max-height: 120px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;"
+                        id="rcp-packet-log-body">
+                        <div style="color: #64748b;">[Ready] Waiting for hardware commands and responses...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="closeHardwareModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Device & Port Discovery -->
+    <div class="modal-backdrop" id="discovery-modal">
+        <div class="modal-card discovery-modal-card">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span style="font-size: 1.3rem;">🔍</span>
+                    <h3 style="margin: 0;">Search & Auto-Discover RFID Readers</h3>
+                </div>
+                <button class="modal-close" id="btn-close-discovery-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <!-- Target Reader Assignment Bar -->
+                <div class="discovery-target-banner" id="discovery-target-banner"
+                    style="display: flex; align-items: center; justify-content: space-between; background: rgba(15, 23, 42, 0.7); border: 1px solid #334155; border-radius: 8px; padding: 0.6rem 1rem; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.6rem;">
+                        <span style="font-size: 1.1rem;">🎯</span>
+                        <label for="discovery-target-reader-select"
+                            style="font-size: 0.85rem; color: #94a3b8; margin: 0; font-weight: 500;">Assign discovered
+                            device to:</label>
+                        <select id="discovery-target-reader-select" class="form-select font-mono"
+                            style="padding: 0.25rem 0.6rem; font-size: 0.85rem; width: auto; background: #0f172a; border-color: #38bdf8; color: #f8fafc;">
+                            <option value="__NEW__">+ Create New Reader Instance</option>
+                        </select>
+                    </div>
+                    <span id="discovery-target-status-badge" class="badge-tag tag-lan"
+                        style="font-size: 0.75rem;">Create New</span>
+                </div>
+
+                <!-- Modern Segmented Pill Tabs -->
+                <div class="discovery-segment-container">
+                    <button type="button" class="discovery-seg-btn active" id="seg-btn-lan"
+                        onclick="switchDiscoveryTab('lan')">
+                        <span class="seg-icon">🌐</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">LAN Network Readers</span>
+                            <span class="seg-sub">Ethernet / IP Subnet Scan</span>
+                        </div>
+                    </button>
+                    <button type="button" class="discovery-seg-btn" id="seg-btn-usb"
+                        onclick="switchDiscoveryTab('usb')">
+                        <span class="seg-icon">🔌</span>
+                        <div class="seg-text-block">
+                            <span class="seg-title">USB & Serial (COM) Devices</span>
+                            <span class="seg-sub">Direct USB HID & Virtual COM</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- SUB-TAB 1: LAN Network Scanner -->
+                <div class="discovery-tab-pane" id="discovery-tab-lan" style="display: block;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.5);">
+                        <div class="form-row">
+                            <div class="form-group flex-2">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <label for="discovery-subnet">Target IPv4 Subnet (/24)</label>
+                                    <span class="badge-tag tag-lan">🌐 Local Network</span>
+                                </div>
+                                <input type="text" id="discovery-subnet" class="form-input font-mono"
+                                    placeholder="e.g. 192.168.1" value="192.168.1">
+                                <span class="help-text">Auto-detected local subnets will appear here.</span>
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="discovery-start-ip">Start IP</label>
+                                <input type="number" id="discovery-start-ip" class="form-input font-mono" value="1"
+                                    min="1" max="254">
+                            </div>
+                            <div class="form-group flex-1">
+                                <label for="discovery-end-ip">End IP</label>
+                                <input type="number" id="discovery-end-ip" class="form-input font-mono" value="254"
+                                    min="1" max="254">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Target RFID Listening Ports</label>
+                            <div class="port-chips-container" id="port-chips-container">
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="6000" checked>
+                                    <span class="port-tag">6000</span> Identium / OEM</label>
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="5084" checked>
+                                    <span class="port-tag">5084</span> LLRP (Impinj/Alien/Zebra)</label>
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="5000" checked>
+                                    <span class="port-tag">5000</span> TCP Sockets</label>
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="4001" checked>
+                                    <span class="port-tag">4001</span> Moxa / Serial Gateway</label>
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="8088" checked>
+                                    <span class="port-tag">8088</span> TCP Sockets</label>
+                                <label class="port-chip"><input type="checkbox" name="scan-port" value="9090" checked>
+                                    <span class="port-tag">9090</span> Identium 4-Port Fixed</label>
+                            </div>
+
+                            <!-- Manual / Custom Port Input -->
+                            <div class="custom-port-row">
+                                <div
+                                    style="display: flex; align-items: center; gap: 0.4rem; flex: 1; min-width: 220px;">
+                                    <input type="text" id="custom-scan-port" class="form-input font-mono"
+                                        placeholder="Add custom port (e.g. 7000 or 8000, 20058)"
+                                        style="font-size: 0.8rem; padding: 0.35rem 0.65rem;"
+                                        onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomScanPort();}">
+                                    <button type="button" class="btn btn-secondary btn-sm" id="btn-add-custom-port"
+                                        onclick="addCustomScanPort()"
+                                        style="padding: 0.35rem 0.75rem; font-size: 0.8rem; white-space: nowrap;">
+                                        ➕ Add Port
+                                    </button>
+                                </div>
+                                <span style="font-size: 0.75rem; color: #64748b;">Enter custom port(s) to scan (1-65535,
+                                    comma-separated)</span>
+                            </div>
+                        </div>
+
+                        <button class="btn btn-primary w-100" id="btn-start-lan-scan" onclick="scanLanNetwork()">🚀 Scan
+                            Network for Readers</button>
+                    </div>
+
+                    <!-- Scanning Progress Bar -->
+                    <div id="lan-scan-progress-box" class="scan-progress-box" style="display: none;">
+                        <div class="spinner-inline"></div>
+                        <span id="lan-scan-status-text">Scanning network addresses...</span>
+                    </div>
+
+                    <!-- Discovered Network Devices Table -->
+                    <div class="table-container" style="max-height: 250px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>IP Address</th>
+                                    <th>Port</th>
+                                    <th>Identified Protocol</th>
+                                    <th>Suggested Driver</th>
+                                    <th>Latency</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lan-discovery-results-body">
+                                <tr class="empty-row">
+                                    <td colspan="6">Click 'Scan Network for Readers' to search for active RFID readers
+                                        on the LAN.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- SUB-TAB 2: USB / Serial COM Ports -->
+                <div class="discovery-tab-pane" id="discovery-tab-usb" style="display: none;">
+                    <div class="card" style="margin-bottom: 1rem; padding: 1.25rem; background: rgba(15, 23, 42, 0.5);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.25rem;">
+                                    <h4 style="margin: 0; color: #f8fafc;">Connected USB & Serial Readers</h4>
+                                    <span class="badge-tag tag-usb">🔌 USB HID & VCP</span>
+                                </div>
+                                <p style="margin: 0; color: #94a3b8; font-size: 0.85rem;">Enumerate all direct USB HID
+                                    scanners, RFID desktop readers (e.g. Microchip AD-IW0A, Identium USB), and Virtual
+                                    COM ports.</p>
+                            </div>
+                            <button class="btn btn-primary btn-sm" id="btn-scan-serial-ports"
+                                onclick="scanUsbDevices()">⚡ Refresh USB & COM</button>
+                        </div>
+                    </div>
+
+                    <!-- Discovered USB / Serial Devices Table -->
+                    <div class="table-container" style="max-height: 270px; overflow-y: auto;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Device / Hardware</th>
+                                    <th>Connection Type</th>
+                                    <th>Vendor / Chipset</th>
+                                    <th>Status</th>
+                                    <th>Suggested Driver</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="serial-discovery-results-body">
+                                <tr class="empty-row">
+                                    <td colspan="6">Click 'Refresh USB & COM' to detect connected RFID hardware.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" id="btn-close-discovery-footer">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js?v=4.0"></script>
 </body>
+
 </html>

@@ -13,6 +13,16 @@ public sealed record OpenRFIDConfig
     public DispatchConfig Dispatch { get; init; } = new();
     public StorageConfig Storage { get; init; } = new();
     public SecurityConfig Security { get; init; } = new();
+    public CloudIntegrationConfig Cloud { get; init; } = new();
+}
+
+public sealed record CloudIntegrationConfig
+{
+    public bool Enabled { get; init; } = false;
+    public string BaseEndpointUrl { get; init; } = "https://asia-south1-myshopassistant-9b7ac.cloudfunctions.net/deviceApi";
+    public bool EnableActiveEpcFilter { get; init; } = false;
+    public int CatalogSyncIntervalMinutes { get; init; } = 5;
+    public string? FallbackWarehouseId { get; init; } = "wh_default";
 }
 
 public sealed record SecurityConfig
